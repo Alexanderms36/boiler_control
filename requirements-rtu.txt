@@ -1,0 +1,2 @@
+-r requirements.txt
+pymodbus[serial]==3.12.1

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boiler Control · Протокол проверки</title>
+<link rel="stylesheet" href="/static/report.css">
+</head><body>
+<aside>Заполните подчёркнутые поля перед печатью. Для PDF нажмите Ctrl+P или ⌘P и выберите A4 без колонтитулов. Пометки сохраняются только до перезагрузки страницы.</aside>
+{% macro head(page) %}
+<header><div><b>Boiler Control</b> &nbsp; BAXI LUNA-3 1.310 Fi</div><span>{{page}} из 3</span></header>
+{% if cfg.adapter == 'demo' %}<div class="label">Демо-режим. Показания симулятора.</div>
+{% elif cfg.adapter=='none' %}<div class="label">Устройство не выбрано. Обмена не было.</div>
+{% else %}<div class="label">Ответы адаптера {{cfg.adapter}}. Показания и результат на котле требуют независимой проверки.</div>{% endif %}
+{% if fault %}<b>Ошибка хранилища. Записи сеанса могут быть неполными.</b>{% endif %}
+{% endmacro %}
+<section>{{head(1)}}
+<h1>Проверка управления отоплением</h1>
+<p>Цель испытания — получить температуру подачи и состояние пламени, изменить одно задание по воде, проверить подтверждение контроллера и восстановление связи после перерыва.</p>
+<h2>Конфигурация сеанса</h2>
+<table>
+<tr><th>Источник</th><td>{{source}}</td></tr>
+<tr><th>Время UTC</th><td>{{ start }} → {{ end }}</td></tr>
+<tr><th>Профиль</th><td>{{cfg.mode}}{% if cfg.adapter!='none' %}, опрос каждые {{cfg.interval}} с{% endif %}</td></tr>
+{% if cfg.adapter=='nevoton' %}<tr><th>RS-485</th><td>Адрес {{cfg.address}}, {{cfg.baud}} бод, 8{{cfg.parity}}1</td></tr>{% endif %}
+<tr><th>Цель</th><td>{% if cfg.control %}Согласованные пределы {{cfg.low}}–{{cfg.high}} °C{% elif cfg.adapter=='demo' %}35–65 °C в модели{% else %}Запись отключена{% endif %}</td></tr>
+</table>
+<h2>Схема обмена</h2>
+<div class="chain">Браузер → FastAPI → {{bus}} → {{gateway}}</div>
+<p>Сервер опрашивает адаптер в фоне, сверяет статус и допустимость данных. При обрыве связи он блокирует команды. Автоматически повторяются только запросы чтения. График и таблица используют показания текущего сеанса.</p>
+<h2>Что проверить перед пуском</h2>
+<p>По шильдику котла код CSE455313660. Мастер сверяет установленную плату, разъём OpenTherm, TA и F10, а также существующую автоматику и ГВС. Коммутацию выполняют при снятом питании. Подавать внешнее напряжение на OT нельзя. На линии допустим один ведущий.</p>
+<p>Мастер согласует рабочие границы подачи, исходный режим и план возврата. Связь между программой и контроллером не гарантирует наличия обмена с котлом.</p>
+<h2>Участники и оборудование</h2>
+<div class="field" contenteditable="true">Исполнитель, группа, преподаватель</div>
+<div class="field" contenteditable="true">Плата, адаптер, прошивка, точка OT</div>
+</section>
+<section>{{head(2)}}
+<h1>Параметры сеанса</h1>
+<p>В последнем столбце приведено последнее полученное значение каждого параметра за сеанс. Строки с прочерком не подтверждают поддержку параметра.</p>
+<table class="params"><thead><tr><th>Адрес</th><th>Назначение</th><th>Доступ</th><th>Ед.</th><th>Результат</th></tr></thead>
+<tbody>{% for row in params %}<tr>{% for item in row %}<td>{{item}}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+<p class="small">R — чтение. R/W — предусмотрена запись цели при выполнении условий. I — входной регистр, H — регистр хранения, число после точки задаёт бит. Для OTGateway номер sensor означает REST ID. ¹ Режим определён по активным контурам. Ноль в дополнительном регистре сам по себе не подтверждает наличие датчика.</p>
+<p class="small">Сведения о фактически поддержанных параметрах уточняют на стенде. Полученные значения отдельных опциональных датчиков могут быть последними известными контроллеру.</p></section>
+<section>{{head(3)}}
+<h1>Результаты и ограничения</h1>
+<table>
+<tr><th>Проверка</th><th>Наблюдения приложения за сеанс</th></tr>
+<tr><td>Связь и чтение</td><td>Успешных чтений — {{history.count}}. Зафиксировано переходов в ошибку — {{history.failures}}.</td></tr>
+<tr><td>Уставка</td><td>Подтверждённых изменений на стороне {{'модели' if cfg.adapter=='demo' else 'контроллера'}} — {{history.writes}}.</td></tr>
+<tr><td>Состояния</td><td>Зарегистрировано смен признака пламени — {{changes}}.</td></tr>
+<tr><td>Восстановление</td><td>Успешных возвратов после потери данных — {{restored}}.</td></tr>
+</table>
+<h2>Последние события, UTC</h2>
+{% for hour,text in events %}<div class="entry"><b>{{hour}}</b> &nbsp; {{text}}</div>{% endfor %}
+<h2>Наблюдения на котле</h2>
+<p>Заполните при испытании с ответственным специалистом. Сверьте фактическую температуру, состояние горелки и ГВС на панели. При расхождении прекратите передачу команд.</p>
+<div class="field" contenteditable="true">Сверка показаний и пламени</div>
+<div class="field" contenteditable="true">Исходная цель, пробное значение, время и реакция</div>
+<div class="field" contenteditable="true">Потеря Wi-Fi / RS-485, потеря OT и восстановление</div>
+<div class="field" contenteditable="true">Возврат к штатному управлению и заключение мастера</div>
+<h2>Границы проверки</h2>
+<p>Повторное чтение цели подтверждает настройку контроллера. Изменение на котле требует отдельной сверки. Остановка сервера не отменяет уставку. Сервисные настройки котла приложение не изменяет.</p>
+<p class="small">Документы для сверки · <a href="https://baxi.ru/upload/iblock/3b4/luna-3-kotly_instruktsiya.pdf#page=25">BAXI, § 27–28.1 и 33.2</a> · <a href="https://github.com/Laxilef/OTGateway/wiki/REST.RU">REST OTGateway</a> · <a href="https://nevoton.ru/catalog/avtomatika/upravlenie_kotlom/shlyuz_opentherm_modbus_nevoton_bcg_1_0_4_w/">NEVOTON BCG-1.0.4-W</a>.</p>
+</section></body></html>

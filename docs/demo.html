@@ -1,0 +1,793 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Boiler Control · Автономное демо</title>
+  <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+CiAgPHJlY3QgeD0iMSIgeT0iMSIgd2lkdGg9IjMwIiBoZWlnaHQ9IjMwIiByeD0iMyIgZmlsbD0iIzFjMjMyNyIvPgogIDxwYXRoIGQ9Ik01IDIyaDVsNS0xMyA0IDE0IDQtOWg0IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMi41IiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+Cjwvc3ZnPgo=">
+  <style>
+* { box-sizing: border-box }
+:root {
+  --ink: #1c2327;
+  --muted: #606970;
+  --rule: #d7dcde;
+  --faint: #eaedee;
+  --accent: #13646c;
+  --target: #838b91;
+  --warn: #a33324;
+  --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  color: var(--ink);
+  background: #fff;
+  font: 15px/1.45 "Segoe UI", -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+body, h1, h2, p, dl, dd { margin: 0 }
+[hidden] { display: none !important }
+.wrap { width: min(1060px, 90%); margin-inline: auto }
+h1, h2 { font-size: 16px; font-weight: 600; letter-spacing: -.025em }
+h1 { font-size: 18px }
+button, a {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+  text-decoration: none;
+  touch-action: manipulation;
+}
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px }
+button:disabled { cursor: default; color: #a5abad }
+.bar, .row, .actions, .adjust, .live, .switch, .key, .exports, #edit, nav {
+  display: flex;
+  align-items: center;
+}
+.bar {
+  min-height: 84px;
+  border-bottom: 1px solid var(--rule);
+  gap: clamp(32px, 6vw, 84px);
+}
+.brand span, .live, .key, .switch, .link, footer { font-size: 13px; color: var(--muted) }
+.brand span { display: block; margin-top: 1px }
+nav { align-self: stretch; gap: 29px }
+nav button {
+  position: relative;
+  height: 100%;
+  color: var(--muted);
+  font-size: 15px;
+}
+nav button[aria-current], nav button:hover, .switch button[aria-pressed=true], .switch button:hover { color: var(--ink) }
+nav button[aria-current]::after, .switch button[aria-pressed=true]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: currentColor;
+}
+.live { margin-left: auto; gap: 10px; white-space: nowrap }
+.live button { color: var(--ink); min-height: 40px }
+.live time:empty { display: none }
+#mode { padding-right: 17px; margin-right: 7px; border-right: 1px solid var(--rule) }
+#status::before {
+  content: "";
+  display: inline-block;
+  vertical-align: 2px;
+  width: 7px;
+  height: 7px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--target);
+}
+#status.ok::before { background: #28775b }
+#status.bad::before { background: currentColor }
+#status.bad, #alert, .event.lost span { color: var(--warn) }
+time { font: 13px/1.5 var(--mono); color: var(--muted) }
+#alert { font-size: 14px; padding: 14px 0; border-bottom: 1px solid var(--rule) }
+
+.summary {
+  display: grid;
+  grid-template-columns: 23% 34% 26% 17%;
+  padding: 30px 0 27px;
+  border-bottom: 1px solid var(--rule);
+}
+.summary h2 { font-size: 14px; font-weight: 400; color: var(--muted); letter-spacing: 0; margin-bottom: 6px }
+.reading {
+  font-size: clamp(36px, 3.6vw, 44px);
+  letter-spacing: -.045em;
+  line-height: 1.17;
+  white-space: nowrap;
+}
+.reading small { font-size: .5em; letter-spacing: -.025em; color: var(--muted); margin-left: -.18em }
+#flame { font-size: clamp(23px, 2.45vw, 30px); letter-spacing: -.025em; line-height: 1.15; padding-top: .43em }
+.adjust { gap: clamp(13px, 1.8vw, 24px) }
+.steps { display: flex }
+.steps button {
+  width: 36px;
+  height: 36px;
+  line-height: 1;
+  font-size: 20px;
+  border: 1px solid #cbd1d3;
+  border-radius: 4px 0 0 4px;
+}
+.steps button + button { border-left: 0; border-radius: 0 4px 4px 0 }
+#edit { padding: 12px 0; justify-content: space-between; gap: 10px; font-size: 14px; border-bottom: 1px solid var(--rule) }
+#value.changed { color: var(--accent) }
+.actions { gap: 10px; flex-wrap: wrap }
+.primary, .secondary {
+  display: inline-flex;
+  min-height: 36px;
+  padding: 7px 15px;
+  justify-content: center;
+  align-items: center;
+  border: 1px solid #cbd1d3;
+  border-radius: 4px;
+  font-size: 14px;
+}
+.primary { background: var(--ink); color: #fff; border-color: var(--ink) }
+.primary:enabled:hover { background: #3a4348 }
+.steps button:enabled:hover, .secondary:hover { background: #f1f3f4 }
+.primary:disabled { background: var(--faint); border-color: var(--faint); color: var(--muted) }
+
+.row { justify-content: space-between; gap: 10px; min-height: 44px }
+.chart { padding: 9px 0 24px; border-bottom: 1px solid var(--rule) }
+.key, .switch { gap: 22px }
+.key span, .switch button { white-space: nowrap }
+.key span::before {
+  content: "";
+  display: inline-block;
+  vertical-align: 4px;
+  width: 21px;
+  margin-right: 8px;
+  border-top: 2px solid var(--accent);
+}
+.key .dashed::before { border-top: 1px dashed var(--target) }
+.switch button { position: relative; min-height: 38px }
+.switch button[aria-pressed=true]::after { height: 1px; bottom: 5px }
+#plot { height: clamp(175px, 25vh, 234px); position: relative; margin-top: 6px }
+#trend { display: block; width: 100%; height: 100%; overflow: visible }
+#trend text { fill: var(--muted); font: 12px var(--mono) }
+.grid { stroke: var(--faint); shape-rendering: crispEdges }
+.series { fill: none; stroke-linejoin: round; stroke: var(--accent); stroke-width: 2 }
+.target { stroke: var(--target); stroke-width: 1.3; stroke-dasharray: 6 5 }
+#trend circle { fill: var(--accent); stroke: white; stroke-width: 1.5 }
+#trend .cursor { stroke: var(--target); stroke-width: 1 }
+#tip, #notice {
+  background: var(--ink);
+  color: white;
+  padding: 8px 12px;
+  border-radius: 3px;
+  font-size: 13px;
+  width: max-content;
+  max-width: 100%;
+  pointer-events: none;
+}
+#tip { position: absolute; top: 0 }
+#notice { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); max-width: 92%; z-index: 1 }
+
+.columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: clamp(36px, 6vw, 80px); padding: 15px 0 0 }
+.columns .row { margin-bottom: 4px }
+.link { min-height: 38px }
+.link:hover, .live button:hover, .exports a:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px }
+.event, .measure, dl div {
+  display: flex;
+  gap: 18px;
+  align-items: baseline;
+  padding: 9px 0;
+  min-height: 39px;
+  font-size: 14px;
+  border-top: 1px solid var(--faint);
+  overflow-wrap: anywhere;
+}
+.event time { flex: none }
+.measure, dl div { justify-content: space-between }
+.measure span, dt { color: var(--muted) }
+.measure strong, dd { font-weight: 400; text-align: right }
+.measure small { font-size: inherit }
+footer { margin-top: 26px; padding: 15px 0 24px; border-top: 1px solid var(--rule) }
+#journal, #link { padding-top: 26px }
+#journal .row { flex-wrap: wrap }
+#journal h2, #link h2, dialog h2 { font-size: 19px }
+.intro, #summary { color: var(--muted); font-size: 14px; line-height: 1.55; margin: 12px 0 18px }
+.exports { font-size: 14px; flex-wrap: wrap; gap: 8px 22px; margin: 22px 0 18px }
+.exports span { color: var(--muted) }
+.exports a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px }
+dialog { width: min(92%, 415px); border: 1px solid var(--rule); border-radius: 5px; padding: 24px; color: inherit }
+dialog::backdrop { background: #121b2266 }
+#change { font-size: 30px; letter-spacing: -.03em; margin: 15px 0 }
+dialog .actions { justify-content: flex-end; margin-top: 24px }
+
+@media (min-width: 761px) and (max-height: 760px) {
+  .bar { min-height: 74px }
+  .summary { padding: 23px 0 }
+  .chart { padding: 6px 0 20px }
+  .columns { padding-top: 12px }
+  footer { margin-top: 17px; padding: 12px 0 14px }
+}
+@media (max-width: 880px) {
+  .wrap { width: 92% }
+  .bar { gap: 24px }
+  nav { gap: 19px }
+  #mode { padding-right: 9px; margin-right: 0 }
+  .summary { grid-template-columns: 22% 35% 25% 18% }
+  .columns { gap: 28px }
+}
+@media (max-width: 760px) {
+  .wrap { width: calc(100% - 40px) }
+  .bar { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding-top: 16px }
+  nav { grid-row: 2; grid-column: 1/-1; height: 44px; gap: 30px }
+  .live { display: grid; grid-template-columns: auto auto; align-items: baseline; gap: 3px 8px; font-size: 12px }
+  .live button { min-height: 20px }
+  .live time { font-size: 12px }
+  #mode { grid-column: 1/-1; border: 0; text-align: right; padding: 0 }
+  .summary { grid-template-columns: 42% 58%; padding: 20px 0; gap: 20px 0 }
+  .summary h2 { margin-bottom: 4px; font-size: 13px }
+  .summary > :last-child .reading { font-size: 24px }
+  .summary > :last-child small { font-size: 17px; margin-left: 0 }
+  .reading { font-size: clamp(27px, 8vw, 35px) }
+  #flame { font-size: 21px; padding-top: 2px }
+  .adjust { gap: 14px }
+  .steps button { width: 42px; height: 40px }
+  #edit { align-items: start; flex-direction: column }
+  .chart { padding: 8px 0 18px }
+  #plot { height: 173px; margin-top: 2px }
+  .columns { grid-template-columns: minmax(0, 1fr); gap: 17px; padding-top: 12px }
+  .primary, .secondary { min-height: 40px }
+  .columns .row { margin-bottom: 0 }
+  .switch, .key { gap: 14px; font-size: 12px }
+  .key span::before { width: 16px; margin-right: 5px }
+  #journal .event time { white-space: normal; max-width: 66px }
+  #journal, #link { padding-top: 16px }
+  #journal .row { gap: 8px }
+  #journal h2 { font-size: 17px }
+  .exports { gap: 6px 15px }
+  .exports span { width: 100% }
+  .exports a { padding-block: 4px }
+}
+@media (max-width: 420px) {
+  .wrap { width: calc(100% - 32px) }
+  .adjust { gap: 10px }
+  .steps button { width: 40px; height: 40px }
+  .key, .switch { gap: 10px }
+  .summary { grid-template-columns: 39% 61% }
+  .secondary, .primary { padding: 6px 12px }
+  .brand span { font-size: 12px }
+  .live { gap: 3px 6px }
+  .event { gap: 12px }
+}
+@media (max-width: 365px) {
+  .wrap { width: calc(100% - 24px) }
+  .brand h1 { font-size: 16px }
+  .key span::before { width: 11px; margin-right: 4px }
+  .adjust { gap: 6px }
+  .steps button { width: 36px }
+  .reading { font-size: 26px }
+  .summary { grid-template-columns: 38% 62% }
+  .live { font-size: 11px }
+  .live time { font-size: 11px }
+  #flame { font-size: 18px }
+  .columns h2 { font-size: 15px }
+  .link { font-size: 12px }
+  dialog { padding: 17px }
+}
+</style>
+  
+</head>
+<body>
+  <header class="wrap bar">
+    <div class="brand">
+      <h1>Boiler Control</h1>
+      <span>BAXI LUNA-3 1.310 Fi</span>
+    </div>
+    <nav aria-label="Разделы">
+      <button data-go="overview" aria-current="page">Обзор</button>
+      <button data-go="journal">Журнал</button>
+      <button data-go="link">Связь</button>
+    </nav>
+    <div class="live">
+      <span id="mode">Загрузка</span>
+      <button data-go="link" title="Диагностика связи"><span id="status" role="status">Подключение</span></button>
+      <time id="stamp" title="Время последнего ответа"></time>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div id="alert" role="alert" hidden></div>
+
+    <div id="overview" class="page">
+      <section class="summary" aria-label="Текущие показания">
+        <div>
+          <h2>Подача</h2>
+          <div class="reading"><span id="temp">—</span> <small>°C</small></div>
+        </div>
+        <div>
+          <h2 id="setpointLabel">Уставка</h2>
+          <div class="adjust">
+            <div class="reading"><output id="value" aria-labelledby="setpointLabel">—</output> <small>°C</small></div>
+            <div class="steps" role="group" aria-label="Изменить уставку" id="steps">
+              <button id="minus" aria-label="Уменьшить уставку" disabled>−</button>
+              <button id="plus" aria-label="Увеличить уставку" disabled>+</button>
+            </div>
+          </div>
+        </div>
+        <div>
+          <h2>Горелка</h2>
+          <div class="reading" id="flame">—</div>
+        </div>
+        <div>
+          <h2>Давление</h2>
+          <div class="reading"><span id="pressure">—</span> <small>бар</small></div>
+        </div>
+      </section>
+      <div id="edit" hidden>
+        <span id="controlNote" role="status"></span>
+        <div class="actions" id="draftActions">
+          <button class="secondary" id="reset">Отменить</button>
+          <button class="primary" id="set" disabled>Применить</button>
+        </div>
+      </div>
+
+      <section class="chart" aria-label="График температуры подачи">
+        <div class="row">
+          <div class="key"><span>Подача</span><span class="dashed">Уставка</span></div>
+          <div class="switch" role="group" aria-label="Период графика">
+            <button data-window="5" aria-pressed="false">5 мин</button>
+            <button data-window="15" aria-pressed="true">15 мин</button>
+            <button data-window="60" aria-pressed="false">1 ч</button>
+          </div>
+        </div>
+        <div id="plot" role="img" aria-label="Температура подачи и уставка за 15 минут">
+          <svg id="trend"></svg>
+          <div id="tip" hidden></div>
+        </div>
+      </section>
+
+      <div class="columns">
+        <section>
+          <div class="row">
+            <h2>Параметры котла</h2>
+            <button class="link" id="more" aria-controls="allmetrics" aria-expanded="false">Все параметры</button>
+          </div>
+          <div id="metrics"></div>
+          <div id="allmetrics" hidden>
+            <div id="extra"></div>
+            <p class="intro">Прочерк означает, что данных нет. Разрешение контура и его фактическая работа показаны отдельно.</p>
+          </div>
+        </section>
+        <section>
+          <div class="row">
+            <h2>Последние события</h2>
+            <button class="link" data-go="journal">Весь журнал</button>
+          </div>
+          <div id="recent"></div>
+        </section>
+      </div>
+    </div>
+
+    <section class="page" hidden id="journal">
+      <div class="row">
+        <h2>Журнал событий</h2>
+        <a class="secondary" id="example" href="#" target="_blank" rel="noopener">Пример отчёта</a>
+      </div>
+      <p class="intro">До 250 последних событий. Время на экране местное, в файлах CSV — UTC.</p>
+      <div class="exports">
+        <span>Скачать CSV</span>
+        <a href="#" data-csv="events" download="demo-events.csv">События</a>
+        <a href="#" data-csv="readings" download="demo-readings.csv">Измерения</a>
+        <a href="#" data-csv="parameters" download="demo-parameters.csv">Таблица проверки</a>
+      </div>
+      <div id="records"></div>
+    </section>
+
+    <div class="page columns" hidden id="link">
+      <section>
+        <div class="row"><h2>Диагностика связи</h2></div>
+        <dl>
+          <div><dt>Источник</dt><dd id="from">—</dd></div>
+          <div><dt>Интерфейс</dt><dd id="transport">—</dd></div>
+          <div><dt>Контроллер</dt><dd id="gateway">—</dd></div>
+          <div><dt>OpenTherm</dt><dd id="ot">—</dd></div>
+          <div><dt>Последний ответ</dt><dd id="packet">—</dd></div>
+          <div><dt>Интервал опроса</dt><dd id="period">—</dd></div>
+          <div><dt>Последнее показание</dt><dd id="reading">—</dd></div>
+        </dl>
+        <p id="details" class="intro"></p>
+      </section>
+      <section>
+        <div class="row"><h2 id="testTitle">Проверка соединения</h2></div>
+        <p id="testHelp" class="intro"></p>
+        <div class="actions">
+          <button class="primary" id="pause" hidden>Прервать обмен</button>
+          <button class="secondary" data-go="overview">К обзору</button>
+        </div>
+      </section>
+    </div>
+
+    <footer id="foot">Локальная панель</footer>
+  </main>
+  <dialog id="confirm" aria-labelledby="confirmation" aria-describedby="change summary">
+    <form method="dialog">
+      <h2 id="confirmation">Изменить уставку?</h2>
+      <div id="change"></div>
+      <p id="summary"></p>
+      <div class="actions">
+        <button value="cancel" class="secondary" autofocus>Отмена</button>
+        <button id="apply" type="button" class="primary">Подтвердить</button>
+      </div>
+    </form>
+  </dialog>
+  <div id="notice" role="status" hidden></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const all=s=>[...document.querySelectorAll(s)];
+const txt=(id,text)=>{if($(id).textContent!==text) $(id).textContent=text};
+const clock=t=>new Date(t).toLocaleTimeString('ru-RU',{hour12:false});
+const date=t=>new Date(t).toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'})+' '+clock(t);
+const temp=(n,p=0)=>Number.isFinite(n)?Number(n.toFixed(p)).toLocaleString('ru-RU'):'—';
+const deg=n=>temp(n,1)+' °C';
+const flow=n=>n.toFixed(1).replace('.',',');
+let state, draft, range=15, waiting=false, serverDown=false, responseAt=0, seq=0, pending, page='overview';
+let hoverX, noteTimer;
+const offline=()=>serverDown || !state || !!state.issue || !state.last ||
+    Date.now()-responseAt+state.now-state.stamp>=state.stale || Date.now()<responseAt;
+const limits=()=>{
+  const s=state?.last;
+  if(!s||s.target===null) return [0,0];
+  return state.mode==='control'?[Math.max(s.min,Math.ceil(s.target-3)),Math.min(s.max,Math.floor(s.target+3))]:[s.min,s.max];
+};
+function notice(text) {
+  txt('notice',text);$('notice').hidden=false;
+  clearTimeout(noteTimer);noteTimer=setTimeout(()=>$('notice').hidden=true,5500);
+}
+function show(next) {
+  page=next;
+  all('.page').forEach(n=>n.hidden=n.id!==page);
+  all('nav button').forEach(n=>{
+    if(n.dataset.go===page) n.setAttribute('aria-current','page');else n.removeAttribute('aria-current');
+  });
+  window.scrollTo(0,0);
+  paint();
+}
+all('[data-go]').forEach(n=>n.onclick=()=>show(n.dataset.go));
+all('[data-window]').forEach(n=>n.onclick=()=>{
+  range=Number(n.dataset.window);
+  all('[data-window]').forEach(b=>b.setAttribute('aria-pressed',String(b===n)));
+  const period=range===60?'час':range+' минут';
+  $('plot').setAttribute('aria-label','Температура подачи и уставка за '+period);
+  chart();
+});
+
+function renderSetpoint(){
+  const s=state?.last;
+  const [lo,hi]=limits();
+  const down=offline(), busy=waiting||state?.busy;
+  const locked=down||!!state?.lock||busy;
+  const v=down?null:draft;
+  const valid=Number.isFinite(v);
+  const changed=valid && v!==s.target;
+  const writable=state?.local && ['control','demo'].includes(state.mode);
+  const editable=writable && !locked && valid;
+
+  txt('value',valid?temp(v,1):'—');
+  txt('setpointLabel',changed?'Новая уставка':'Уставка');
+  $('value').classList.toggle('changed',changed);
+  $('steps').hidden=!writable;
+  $('minus').disabled=!editable||v<=lo;
+  $('plus').disabled=!editable||v>=hi;
+  $('set').disabled=!editable||!changed||v>hi||v<lo;
+  $('steps').title=editable?'Доступно от '+lo+' до '+hi+' °C':'';
+  $('draftActions').hidden=!changed||!editable;
+  // A problem already shown in the status line needs no second copy here.
+  const reason=state?.lock!==s?.block?state?.lock:'';
+  const note=down||!writable?'':busy?'Проверяем ответ…':reason||
+    (changed?'Сейчас '+deg(s.target)+'. Допустимо от '+lo+' до '+hi+' °C.':'');
+  txt('controlNote',note);
+  $('edit').hidden=!note;
+}
+function shift(by) {
+  const [lo,hi]=limits();
+  draft=Math.max(lo,Math.min(hi,by>0?Math.floor(draft)+1:Math.ceil(draft)-1));
+  renderSetpoint();
+}
+$('reset').onclick=()=>{
+  draft=state.last.target;
+  renderSetpoint();
+  ($('plus').disabled?$('minus'):$('plus')).focus();
+};
+$('minus').onclick=()=>shift(-1);
+$('plus').onclick=()=>shift(1);
+$('set').onclick=()=>{
+  if(offline()||state.lock||state.busy||waiting||$('set').disabled) return;
+  pending={value:draft,epoch:state.epoch,version:state.version};
+  txt('change',deg(state.last.target)+' → '+deg(draft));
+  txt('summary',state.mode==='demo'?'Изменение действует только в симуляторе. Котёл не подключён.':
+    'Команда изменит уставку подачи на реальном контроллере. Сверьте значение с согласованными границами.');
+  $('confirm').showModal();
+};
+$('apply').onclick=async()=>{
+  $('confirm').close();
+  if(offline()||!pending||pending.epoch!==state.epoch||pending.version!==state.version) return notice('Показания изменились. Проверьте уставку ещё раз.');
+  await send('target',pending);
+};
+$('pause').onclick=()=>send('demo',{paused:!state.demoPaused});
+
+function chart(){
+  if(!state||page!=='overview') return;
+  const w=$('plot').clientWidth,h=$('plot').clientHeight;
+  if(!w) return;
+  const end=state.now, ms=range*60000, start=end-ms, left=34,right=w-5,top=10,bottom=h-28;
+  const data=state.history.filter(a=>a[0]>=start);
+  const points=data.filter(a=>a[1]!==null);
+  const vs=points.flatMap(a=>a.slice(1,3)).filter(Number.isFinite);
+  const low=vs.length?Math.min(...vs):30, high=vs.length?Math.max(...vs):60;
+  const step=Math.max(1,Math.ceil((high-low+1.5)/4));
+  const min=Math.round((high+low)/2-step*2);
+  const X=t=>left+(t-start)/ms*(right-left);
+  const Y=v=>bottom-(v-min)/(4*step)*(bottom-top);
+  let markup='';
+  const label=(x,y,v,anchor='start')=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'">'+v+'</text>';
+  for(let i=0;i<=4;i++){
+    const v=min+step*i,y=Y(v);
+    markup+='<path class="grid" d="M'+left+' '+y+'H'+right+'"/>'+label(0,y+4,v+'°');
+  }
+  const ticks=w>500?(range===60?6:5):3;
+  for(let i=0;i<=ticks;i++){
+    const t=start+ms*i/ticks;
+    markup+=label(X(t)+(i===ticks?5:0),h-4,i===ticks?'Сейчас':clock(t).slice(0,5),i===ticks?'end':i===0?'start':'middle');
+  }
+  // Draw each run separately so a connection loss leaves a gap.
+  for(const col of [2,1]){
+    let group=[];
+    function append(){
+      if(!group.length)return;
+      const a=group[0],last=group.at(-1);
+      const path='M'+X(a[0])+' '+Y(a[col])+group.slice(1).map(v=>col===1?'L'+X(v[0])+' '+Y(v[col]):'H'+X(v[0])+'V'+Y(v[col])).join('');
+      markup+='<path d="'+path+'" class="series'+(col===2?' target':'')+'"/>';
+      if(col===1 && (group.length===1||last===points.at(-1))) markup+='<circle cx="'+X(last[0])+'" cy="'+Y(last[1])+'" r="3.8"/>';
+      group=[];
+    }
+    for(const v of data) {
+      if(v[col]==null || (group.length && v[0]-group.at(-1)[0]>10500)) append();
+      if(v[col]!=null) group.push(v);
+    }
+    append();
+  }
+  if(!points.length) markup=label(w/2,h/2,'Нет показаний за этот период','middle');
+  $('tip').hidden=true;
+  if(hoverX!==undefined && points.length) {
+    const near=points.reduce((a,b)=>Math.abs(X(a[0])-hoverX)<Math.abs(X(b[0])-hoverX)?a:b);
+    const x=X(near[0]);
+    if(Math.abs(x-hoverX)<Math.max(6,(right-left)*5700/ms)) {
+      markup+='<path class="cursor" d="M'+x+' '+top+'V'+bottom+'"/><circle cx="'+x+'" cy="'+Y(near[1])+'" r="4"/>';
+      txt('tip',clock(near[0])+' · '+deg(near[1])+(near[3]?' · Пламя':' · Нет пламени'));
+      $('tip').hidden=false;
+      const width=$('tip').offsetWidth;
+      $('tip').style.left=Math.min(w-width,Math.max(x-width/2,0))+'px';
+    }
+  }
+  $('trend').innerHTML=markup;
+}
+$('plot').onpointermove=e=>{hoverX=e.clientX-$('plot').getBoundingClientRect().left;chart()};
+$('plot').onpointerleave=()=>{hoverX=undefined;chart()};
+new ResizeObserver(chart).observe($('plot'));
+
+function events(){
+  const short=page==='overview', box=$(short?'recent':'records');
+  const list=short?state.events.slice(0,3):state.events;
+  box.replaceChildren(...list.map(event=>{
+    const row=document.createElement('div'), info=document.createElement('span'),when=document.createElement('time');
+    row.className=event.type==='lost'?'event lost':'event';
+    when.dateTime=new Date(event.time).toISOString();
+    info.textContent=event.text;
+    when.textContent=short?clock(event.time):date(event.time);
+    row.append(when,info);
+    return row;
+  }));
+}
+
+const mainMetrics=[['operation','Режим'],['return_temp','Обратка','°C'],['modulation','Модуляция','%']];
+const extraMetrics=[
+ ['heating_request','Отопление разрешено'],['heating','Отопление активно'],['dhw_request','ГВС разрешено'],['dhw','ГВС активно'],
+ ['dhw_temp','Температура ГВС','°C'],['dhw_flow','Расход ГВС','л/мин'],['outside','На улице','°C'],['exhaust','Дымовые газы','°C'],
+ ['power','Мощность','кВт'],['calculated','Расчётное задание','°C'],['tank','Бойлер','°C'],['errors_ot','Ошибочные пакеты OT'],
+ ['fault','Ошибка'],['fault_code','Код ошибки'],['diagnostic','Диагностика'],['diagnostic_code','Код или маска']
+];
+function renderMeasures(s){
+  for(const [id,items] of [['metrics',mainMetrics],['extra',extraMetrics]]){
+    const box=$(id);
+    if(!box.children.length)for(const [,label] of items){
+      const metric=document.createElement('div');metric.className='measure';
+      metric.append(document.createElement('span'),document.createElement('strong'));
+      metric.firstChild.textContent=label;box.append(metric);
+    }
+    items.forEach(([key,,unit],i)=>{
+      const v=s[key],output=box.children[i].lastChild;
+      output.textContent=v==null?'—':typeof v==='boolean'?(v?'Да':'Нет'):typeof v==='number'?v.toLocaleString('ru-RU'):v;
+      if(unit && v!=null){const u=document.createElement('small');u.textContent=' '+unit;output.append(u)}
+    });
+  }
+}
+$('more').onclick=()=>{
+  const hidden=$('allmetrics').hidden=!$('allmetrics').hidden;
+  $('more').setAttribute('aria-expanded',String(!hidden));txt('more',hidden?'Все параметры':'Свернуть');
+};
+function paint(){
+  const down=offline(), e=state?.issue;
+  const noServer=serverDown||!state||Date.now()-responseAt>=(state?.stale||6000);
+  const warning=noServer?'Связь панели с сервером потеряна. Проверьте запуск приложения.':
+      e?.message|| (down?'Нет свежих показаний. Ждём новый ответ.':state?.last?.block);
+  $('alert').hidden=!warning;
+  if(warning) txt('alert',warning+(down&&state?.last?' Последние данные от '+clock(state.stamp)+' устарели.':''));
+  const demo=state?.mode==='demo',none=state?.mode==='none',rtu=state?.adapter==='nevoton';
+  txt('status',!noServer && none?'Не настроено':down?'Нет связи':state.last.block?'Проверить':'На связи');
+  $('status').className=down||state.last.block?'bad':'ok';
+  txt('stamp',state?.stamp?clock(state.stamp):'');
+  if(state?.stamp) $('stamp').dateTime=new Date(state.stamp).toISOString();
+  if(!state) {
+    txt('mode','Нет данных');
+    return;
+  }
+  const mode=none?'Без устройства':demo?'Демо-режим':state.mode==='monitor'||!state.local?'Наблюдение':'Управление';
+  txt('mode',mode);
+  const device=rtu?'NEVOTON':'OTGateway';
+  const access=state.mode==='control'&&state.local?'Управление реальным котлом':'Только чтение';
+  txt('foot',demo?'Симулятор. Котёл не подключён.'+(!state.local?' По сети доступно только чтение.':''):
+      none?'Нет подключения':device+' · '+access);
+  if($('confirm').open && (down||state.lock||pending?.version!==state.version||pending?.epoch!==state.epoch)){
+    $('confirm').close();notice('Состояние изменилось. Отправка отменена.');
+  }
+  txt('temp',down?'—':flow(state.last.temp));
+  txt('flame',down?'—':state.last.flame?'Работает':'Выключена');
+  txt('pressure',down?'—':temp(state.last.pressure,2));
+  renderMeasures(down?{}:state.last);
+  const esp=!noServer && (!down||['ot','sensor','units'].includes(e?.code));
+  if(page==='link') {
+    txt('from',demo?'Симулятор':none?'Не настроен':rtu?'NEVOTON · Modbus RTU':'OTGateway · REST');
+    txt('transport',demo?'Симуляция':none?'—':rtu?'RS-485':'Wi-Fi · ESP32-C6');
+    txt('gateway',esp?'На связи':'Нет подтверждения');
+    txt('ot',down?(e?.code==='ot'?'Нет ответа':'Нет подтверждения'):demo?'Имитация обмена':'На связи');
+    txt('packet',state.stamp?date(state.stamp):'—');
+    txt('reading',state.last?deg(state.last.temp)+(down?' · устарело':''):'—');
+    txt('period',none?'—':state.interval+' с');
+    txt('details','Если данные не обновляются 6 секунд, панель блокирует команды. При ошибке блокировка срабатывает сразу. Опрос продолжается автоматически.'+(rtu?' Шлюз регистрирует потерю OT через 7 секунд.':''));
+    txt('testTitle',none?'Настройка приложения':demo?'Проверка потери связи':'Работа контроллера');
+    txt('testHelp',none?'Запустите python run.py demo для знакомства с панелью. Для оборудования выберите адаптер в инструкции README.':demo?'При остановке симулятора панель скроет устаревшие показания и заблокирует команды. Здесь же можно восстановить обмен.':
+      'Ведущий OpenTherm может продолжать работу при закрытии приложения. Режим наблюдения ограничивает только этот сервер. Настройки контроллера и поведение котла при обрыве связи проверяйте с мастером.');
+    $('pause').hidden=!demo||!state.local;$('pause').disabled=waiting||noServer;
+    txt('pause',state.demoPaused?'Восстановить связь':'Прервать обмен');
+  } else events();
+  renderSetpoint();chart();
+}
+class Simulator {
+  constructor() {
+    this.temp=43.8;
+    this.target=50;
+    this.flame=true;
+    this.online=true;
+    this.epoch=Date.now()-3730000;
+    this.last=this.epoch;
+  }
+  advance(t) {
+    let n=Math.max(0,Math.min(3600,(t-this.last)/1000));
+    this.last=t;
+    while(n>0) {
+      const dt=Math.min(1,n);
+      if(this.temp>this.target+0.65) this.flame=false;
+      if(this.temp<this.target-7.5) this.flame=true;
+      const rate=this.flame ? 0.044+0.007*Math.max(0,this.target-this.temp) : -0.003*(this.temp-29);
+      this.temp+=dt*rate;
+      n-=dt;
+    }
+    return {temp:Math.round(this.temp*10)/10,target:this.target,flame:this.flame,
+      min:35,max:65,uptime:Math.floor((t-this.epoch)/1000),block:'',heating:this.flame,dhw:false};
+  }
+}
+// Standalone preview. The model never reads or sends network requests.
+const virtual=new Simulator();
+const epoch=Date.now(), historyLog=[], logRows=[];
+let stamp, last, issue=null, version=1;
+
+function sample(t,s){
+  historyLog.push(s?[t,s.temp,s.target,s.flame]:[t,null,null,null]);
+  while(historyLog.length>1500 || t-historyLog[0][0]>3605000) historyLog.shift();
+}
+function record(type,text) {
+  logRows.unshift({time:Date.now(),type,text});
+  if(logRows.length>250) logRows.pop();
+}
+for(let t=virtual.epoch;t<epoch;t+=5000) sample(t,virtual.advance(t));
+record('system','Запущен симулятор');
+
+async function transport(route,body) {
+  const now=Date.now();
+  if(route==='demo') virtual.online=!body.paused;
+  if(route==='target'){
+    if(!virtual.online||!last||body.version!==version||body.epoch!==epoch||now-stamp>=6000||
+       !Number.isInteger(body.value)||body.value<35||body.value>65) throw Error('Проверьте уставку.');
+    virtual.target=body.value;
+    version++;
+  }
+  if(virtual.online){
+    const s=virtual.advance(now);
+    Object.assign(s,{
+      operation:s.flame?'Отопление':'Ожидание', pressure:1.4, return_temp:+(s.temp-6).toFixed(1),
+      modulation:s.flame?Math.round(30+Math.max(s.target-s.temp,0)*3):0,
+      heating_request:true,dhw_request:false,fault:false,fault_code:0,diagnostic:false,diagnostic_code:0
+    });
+    if(!last||issue) record('online',last?'Связь восстановлена':'Получены первые показания');
+    else if(last.flame!==s.flame) record('burner',s.flame?'Появилось пламя':'Пламя погасло');
+    if(route==='target') record('command','Симулятор подтвердил изменение с '+last.target+' до '+s.target+' °C');
+    if(!last||issue||last.target!==s.target||s.flame!==last.flame||now-historyLog.at(-1)[0]>=4900) sample(now,s);
+    last=s;
+    stamp=now;
+    issue=null;
+  } else if(!issue){
+    issue={code:'ot',message:'Демообмен приостановлен. Восстановите его в разделе «Связь».'};
+    sample(now,null);
+    record('lost',issue.message);
+    version++;
+  }
+  const history=historyLog.slice();
+  if(!issue) history.push([stamp,last.temp,last.target,last.flame]);
+  return {mode:'demo',adapter:'demo',local:true,demoPaused:!virtual.online,interval:1,stale:6000,
+    lock:issue?'Нет свежих данных.':'',busy:false,events:logRows,version,issue,last,stamp,now,epoch,history};
+}
+
+function csvRows(key){
+  if(key==='events') return [['Время UTC','Событие'],...logRows.map(e=>[new Date(e.time).toISOString(),e.text])];
+  if(key==='readings') return [['Время UTC','Подача °C','Уставка °C','Пламя'],
+    ...state.history.map(([t,...values])=>[new Date(t).toISOString(),...values])];
+  const metrics=[['temp','Подача','°C'],['target','Уставка','°C'],['flame','Пламя'],['pressure','Давление','бар'],...mainMetrics,...extraMetrics];
+  return [['Параметр','Единица','Значение'],...metrics.map(([k,label,unit])=>[label,unit,issue?null:last[k]])];
+}
+for(const a of all('[data-csv]')){
+  a.onclick=()=>{
+    const csv=csvRows(a.dataset.csv).map(row=>row.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(';')).join('\r\n');
+    const blob=new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'});
+    const url=URL.createObjectURL(blob);
+    a.href=url;
+    setTimeout(()=>URL.revokeObjectURL(url),30000);
+  };
+}
+
+function update(s) {
+  if(!state||offline()||state.epoch!==s.epoch || state.version!==s.version || s.issue || s.lock) draft=s.last?.target;
+  state=s;responseAt=Date.now();serverDown=false;
+  paint();
+}
+let polling=false;
+async function sync(){
+  if(waiting||polling)return;
+  polling=true;
+  const request=++seq;
+  try {
+    const data=await transport('state');
+    if(seq===request)update(data);
+  }catch{if(seq===request){serverDown=true;paint()}}
+  finally{polling=false}
+}
+async function send(route,body){
+  if(waiting||serverDown)return;
+  waiting=true;seq++;paint();
+  try{
+    const s=await transport(route,body);
+    update(s);
+    if(route==='target')notice((s.mode==='demo'?'Симулятор принял уставку ':'Контроллер подтвердил уставку ')+deg(body.value));
+  }catch(e){
+    serverDown=true;
+    notice(e.name==='TimeoutError'||e.name==='TypeError'?'Нет ответа. Сверьте результат перед новой командой.':e.message);
+  }finally{waiting=false;paint();sync()}
+}
+window.addEventListener('pageshow',sync);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){paint();sync()}});
+setInterval(sync,1000);
+setInterval(()=>{if(offline() && state && $('status').className!=='bad')paint()},400);
+sync();
+
+const reportFile=new Blob(["\u003c!doctype html>\n\u003chtml lang=\"ru\">\u003chead>\n\u003cmeta charset=\"utf-8\">\u003cmeta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\u003ctitle>Boiler Control · Протокол проверки\u003c/title>\n\u003cstyle>\n* { box-sizing: border-box }\nbody {\n  margin: 0;\n  color: #1c2327;\n  background: #f4f5f5;\n  font: 11pt/1.41 \"Segoe UI\", Arial, sans-serif;\n  font-variant-numeric: tabular-nums;\n}\nsection, aside { width: 210mm; margin: 20px auto }\nsection { padding: 14mm 15mm; min-height: 294mm; background: white }\naside, .small, .label, header { color: #50585d }\naside { font-size: 10pt }\nheader { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 8px; border-bottom: 1px solid #838b91 }\nheader b { color: #1c2327 }\nheader span { white-space: nowrap }\nh1, h2 { font-weight: 600; letter-spacing: -.025em }\nh1 { font-size: 21pt; line-height: 1.15; margin: 17px 0 12px }\nh2 { font-size: 13pt; margin: 18px 0 6px }\np { margin: 8px 0 }\ntable { border-collapse: collapse; width: 100%; font-size: 10pt }\nth, td { padding: 6px 6px 6px 0; border-bottom: 1px solid #d7dcde; text-align: left; vertical-align: top }\nth { font-weight: 600 }\ntr > :first-child { width: 27% }\n.params { font-size: 9pt }\n.params td, .params th { padding: 5px 4px 5px 0; line-height: 1.27; overflow-wrap: anywhere }\n.params th { border-color: #838b91 }\n.params td:last-child { width: 26% }\n.label { padding: 10px 0 0; font-size: 10pt }\n.chain { font-weight: 500; padding: 6px 0 }\n.field { margin: 8px 0; padding: 4px 0; font-size: 10pt; border-bottom: 1px solid #aeb4b8; overflow-wrap: anywhere }\n.field:focus { outline: 1px solid #13646c; outline-offset: 3px }\n.entry { font-size: 10pt; padding: 4px 0; border-bottom: 1px solid #d7dcde }\n.entry b { font: 10pt Consolas, monospace; color: #50585d }\n.small { font-size: 9pt; margin-top: 12px }\na { color: inherit; text-underline-offset: 2px }\n@page { size: A4; margin: 14mm 15mm }\n@media print {\n  body { background: white }\n  section { width: auto; padding: 0; min-height: 0; margin: 0 }\n  section + section { break-before: page }\n  aside { display: none }\n  tr { break-inside: avoid }\n}\n@media screen and (max-width: 820px) {\n  body { font-size: 15px }\n  aside, section { width: 100%; min-height: 0; margin: 0; padding: 18px; overflow: auto }\n  .params { font-size: 11px }\n  .params td { word-break: break-word }\n  h1 { font-size: 22px }\n  header { font-size: 13px }\n  section + section { margin-top: 14px }\n}\n\u003c/style>\n\u003c/head>\u003cbody>\n\u003caside>Заполните подчёркнутые поля перед печатью. Для PDF нажмите Ctrl+P или ⌘P и выберите A4 без колонтитулов. Пометки сохраняются только до перезагрузки страницы.\u003c/aside>\n\n\u003csection>\n\u003cheader>\u003cdiv>\u003cb>Boiler Control\u003c/b> &nbsp; BAXI LUNA-3 1.310 Fi\u003c/div>\u003cspan>1 из 3\u003c/span>\u003c/header>\n\u003cdiv class=\"label\">Демо-режим. Показания симулятора.\u003c/div>\n\n\n\n\u003ch1>Проверка управления отоплением\u003c/h1>\n\u003cp>Цель испытания — получить температуру подачи и состояние пламени, изменить одно задание по воде, проверить подтверждение контроллера и восстановление связи после перерыва.\u003c/p>\n\u003ch2>Конфигурация сеанса\u003c/h2>\n\u003ctable>\n\u003ctr>\u003cth>Источник\u003c/th>\u003ctd>Симулятор Python\u003c/td>\u003c/tr>\n\u003ctr>\u003cth>Время UTC\u003c/th>\u003ctd>2026-12-15T11:42:29+00:00 → 2026-12-15T11:42:33+00:00\u003c/td>\u003c/tr>\n\u003ctr>\u003cth>Профиль\u003c/th>\u003ctd>demo, опрос каждые 1 с\u003c/td>\u003c/tr>\n\n\u003ctr>\u003cth>Цель\u003c/th>\u003ctd>35–65 °C в модели\u003c/td>\u003c/tr>\n\u003c/table>\n\u003ch2>Схема обмена\u003c/h2>\n\u003cdiv class=\"chain\">Браузер → FastAPI → в памяти → модель котла\u003c/div>\n\u003cp>Сервер опрашивает адаптер в фоне, сверяет статус и допустимость данных. При обрыве связи он блокирует команды. Автоматически повторяются только запросы чтения. График и таблица используют показания текущего сеанса.\u003c/p>\n\u003ch2>Что проверить перед пуском\u003c/h2>\n\u003cp>По шильдику котла код CSE455313660. Мастер сверяет установленную плату, разъём OpenTherm, TA и F10, а также существующую автоматику и ГВС. Коммутацию выполняют при снятом питании. Подавать внешнее напряжение на OT нельзя. На линии допустим один ведущий.\u003c/p>\n\u003cp>Мастер согласует рабочие границы подачи, исходный режим и план возврата. Связь между программой и контроллером не гарантирует наличия обмена с котлом.\u003c/p>\n\u003ch2>Участники и оборудование\u003c/h2>\n\u003cdiv class=\"field\" contenteditable=\"true\">Исполнитель, группа, преподаватель\u003c/div>\n\u003cdiv class=\"field\" contenteditable=\"true\">Плата, адаптер, прошивка, точка OT\u003c/div>\n\u003c/section>\n\u003csection>\n\u003cheader>\u003cdiv>\u003cb>Boiler Control\u003c/b> &nbsp; BAXI LUNA-3 1.310 Fi\u003c/div>\u003cspan>2 из 3\u003c/span>\u003c/header>\n\u003cdiv class=\"label\">Демо-режим. Показания симулятора.\u003c/div>\n\n\n\n\u003ch1>Параметры сеанса\u003c/h1>\n\u003cp>В последнем столбце приведено последнее полученное значение каждого параметра за сеанс. Строки с прочерком не подтверждают поддержку параметра.\u003c/p>\n\u003ctable class=\"params\">\u003cthead>\u003ctr>\u003cth>Адрес\u003c/th>\u003cth>Назначение\u003c/th>\u003cth>Доступ\u003c/th>\u003cth>Ед.\u003c/th>\u003cth>Результат\u003c/th>\u003c/tr>\u003c/thead>\n\u003ctbody>\u003ctr>\u003ctd>Модель\u003c/td>\u003ctd>Подача\u003c/td>\u003ctd>R\u003c/td>\u003ctd>°C\u003c/td>\u003ctd>Демо · 45.8\u003c/td>\u003c/tr>\u003ctr>\u003ctd>Модель\u003c/td>\u003ctd>Уставка отопления\u003c/td>\u003ctd>R/W\u003c/td>\u003ctd>°C\u003c/td>\u003ctd>Демо · 44 · запись сверена\u003c/td>\u003c/tr>\u003ctr>\u003ctd>Модель\u003c/td>\u003ctd>Пламя\u003c/td>\u003ctd>R\u003c/td>\u003ctd>да/нет\u003c/td>\u003ctd>Демо · Нет\u003c/td>\u003c/tr>\u003ctr>\u003ctd>Модель\u003c/td>\u003ctd>Контур отопления активен\u003c/td>\u003ctd>R\u003c/td>\u003ctd>да/нет\u003c/td>\u003ctd>Демо · Нет\u003c/td>\u003c/tr>\u003ctr>\u003ctd>Модель\u003c/td>\u003ctd>Контур ГВС активен\u003c/td>\u003ctd>R\u003c/td>\u003ctd>да/нет\u003c/td>\u003ctd>Демо · Нет\u003c/td>\u003c/tr>\u003ctr>\u003ctd>Модель\u003c/td>\u003ctd>Разрешение отопления\u003c/td>\u003ctd>R\u003c/td>\u003ctd>да/нет\u003c/td>\u003ctd>Демо · Да\u003c/td>\u003c/tr>\u003ctr>\u003ctd>Модель\u003c/td>\u003ctd>Разрешение ГВС\u003c/td>\u003ctd>R\u003c/td>\u003ctd>да/нет\u003c/td>\u003ctd>Демо · Нет\u003c/td>\u003c/tr>\u003ctr>\u003ctd>Модель\u003c/td>\u003ctd>Режим\u003c/td>\u003ctd>R\u003c/td>\u003ctd>текст\u003c/td>\u003ctd>Демо · Ожидание\u003c/td>\u003c/tr>\u003ctr>\u003ctd>Модель\u003c/td>\u003ctd>Обратка\u003c/td>\u003ctd>R\u003c/td>\u003ctd>°C\u003c/td>\u003ctd>Демо · 39.8\u003c/td>\u003c/tr>\u003ctr>\u003ctd>Модель\u003c/td>\u003ctd>Температура ГВС\u003c/td>\u003ctd>R\u003c/td>\u003ctd>°C\u003c/td>\u003ctd>Нет данных\u003c/td>\u003c/tr>\u003ctr>\u003ctd>Модель\u003c/td>\u003ctd>Модуляция\u003c/td>\u003ctd>R\u003c/td>\u003ctd>%\u003c/td>\u003ctd>Демо · 0\u003c/td>\u003c/tr>\u003ctr>\u003ctd>Модель\u003c/td>\u003ctd>Давление\u003c/td>\u003ctd>R\u003c/td>\u003ctd>бар\u003c/td>\u003ctd>Демо · 1.4\u003c/td>\u003c/tr>\u003ctr>\u003ctd>Модель\u003c/td>\u003ctd>На улице\u003c/td>\u003ctd>R\u003c/td>\u003ctd>°C\u003c/td>\u003ctd>Нет данных\u003c/td>\u003c/tr>\u003ctr>\u003ctd>Модель\u003c/td>\u003ctd>Мощность\u003c/td>\u003ctd>R\u003c/td>\u003ctd>кВт\u003c/td>\u003ctd>Нет данных\u003c/td>\u003c/tr>\u003ctr>\u003ctd>Модель\u003c/td>\u003ctd>Дымовые газы\u003c/td>\u003ctd>R\u003c/td>\u003ctd>°C\u003c/td>\u003ctd>Нет данных\u003c/td>\u003c/tr>\u003ctr>\u003ctd>Модель\u003c/td>\u003ctd>Расход ГВС\u003c/td>\u003ctd>R\u003c/td>\u003ctd>л/мин\u003c/td>\u003ctd>Нет данных\u003c/td>\u003c/tr>\u003ctr>\u003ctd>Модель\u003c/td>\u003ctd>Бойлер\u003c/td>\u003ctd>R\u003c/td>\u003ctd>°C\u003c/td>\u003ctd>Нет данных\u003c/td>\u003c/tr>\u003ctr>\u003ctd>Модель\u003c/td>\u003ctd>Расчётное задание\u003c/td>\u003ctd>R\u003c/td>\u003ctd>°C\u003c/td>\u003ctd>Нет данных\u003c/td>\u003c/tr>\u003ctr>\u003ctd>Модель\u003c/td>\u003ctd>Ошибка котла\u003c/td>\u003ctd>R\u003c/td>\u003ctd>да/нет\u003c/td>\u003ctd>Демо · Нет\u003c/td>\u003c/tr>\u003ctr>\u003ctd>Модель\u003c/td>\u003ctd>Код ошибки\u003c/td>\u003ctd>R\u003c/td>\u003ctd>код\u003c/td>\u003ctd>Демо · 0\u003c/td>\u003c/tr>\u003ctr>\u003ctd>Модель\u003c/td>\u003ctd>Диагностика\u003c/td>\u003ctd>R\u003c/td>\u003ctd>да/нет\u003c/td>\u003ctd>Демо · Нет\u003c/td>\u003c/tr>\u003ctr>\u003ctd>Модель\u003c/td>\u003ctd>Код / маска диагностики\u003c/td>\u003ctd>R\u003c/td>\u003ctd>код\u003c/td>\u003ctd>Демо · 0\u003c/td>\u003c/tr>\u003ctr>\u003ctd>Модель\u003c/td>\u003ctd>Ошибочные пакеты OT\u003c/td>\u003ctd>R\u003c/td>\u003ctd>шт.\u003c/td>\u003ctd>Нет данных\u003c/td>\u003c/tr>\u003c/tbody>\u003c/table>\n\u003cp class=\"small\">R — чтение. R/W — предусмотрена запись цели при выполнении условий. I — входной регистр, H — регистр хранения, число после точки задаёт бит. Для OTGateway номер sensor означает REST ID. ¹ Режим определён по активным контурам. Ноль в дополнительном регистре сам по себе не подтверждает наличие датчика.\u003c/p>\n\u003cp class=\"small\">Сведения о фактически поддержанных параметрах уточняют на стенде. Полученные значения отдельных опциональных датчиков могут быть последними известными контроллеру.\u003c/p>\u003c/section>\n\u003csection>\n\u003cheader>\u003cdiv>\u003cb>Boiler Control\u003c/b> &nbsp; BAXI LUNA-3 1.310 Fi\u003c/div>\u003cspan>3 из 3\u003c/span>\u003c/header>\n\u003cdiv class=\"label\">Демо-режим. Показания симулятора.\u003c/div>\n\n\n\n\u003ch1>Результаты и ограничения\u003c/h1>\n\u003ctable>\n\u003ctr>\u003cth>Проверка\u003c/th>\u003cth>Наблюдения приложения за сеанс\u003c/th>\u003c/tr>\n\u003ctr>\u003ctd>Связь и чтение\u003c/td>\u003ctd>Успешных чтений — 5. Зафиксировано переходов в ошибку — 1.\u003c/td>\u003c/tr>\n\u003ctr>\u003ctd>Уставка\u003c/td>\u003ctd>Подтверждённых изменений на стороне модели — 1.\u003c/td>\u003c/tr>\n\u003ctr>\u003ctd>Состояния\u003c/td>\u003ctd>Зарегистрировано смен признака пламени — 1.\u003c/td>\u003c/tr>\n\u003ctr>\u003ctd>Восстановление\u003c/td>\u003ctd>Успешных возвратов после потери данных — 1.\u003c/td>\u003c/tr>\n\u003c/table>\n\u003ch2>Последние события, UTC\u003c/h2>\n\u003cdiv class=\"entry\">\u003cb>11:42:31\u003c/b> &nbsp; Контроллер сообщает цель 44 °C\u003c/div>\u003cdiv class=\"entry\">\u003cb>11:42:31\u003c/b> &nbsp; Контроллер подтвердил изменение с 50 до 44 °C\u003c/div>\u003cdiv class=\"entry\">\u003cb>11:42:32\u003c/b> &nbsp; Пламя погасло\u003c/div>\u003cdiv class=\"entry\">\u003cb>11:42:32\u003c/b> &nbsp; Демообмен приостановлен. Восстановите его в разделе «Связь».\u003c/div>\u003cdiv class=\"entry\">\u003cb>11:42:33\u003c/b> &nbsp; Связь восстановлена\u003c/div>\n\u003ch2>Наблюдения на котле\u003c/h2>\n\u003cp>Заполните при испытании с ответственным специалистом. Сверьте фактическую температуру, состояние горелки и ГВС на панели. При расхождении прекратите передачу команд.\u003c/p>\n\u003cdiv class=\"field\" contenteditable=\"true\">Сверка показаний и пламени\u003c/div>\n\u003cdiv class=\"field\" contenteditable=\"true\">Исходная цель, пробное значение, время и реакция\u003c/div>\n\u003cdiv class=\"field\" contenteditable=\"true\">Потеря Wi-Fi / RS-485, потеря OT и восстановление\u003c/div>\n\u003cdiv class=\"field\" contenteditable=\"true\">Возврат к штатному управлению и заключение мастера\u003c/div>\n\u003ch2>Границы проверки\u003c/h2>\n\u003cp>Повторное чтение цели подтверждает настройку контроллера. Изменение на котле требует отдельной сверки. Остановка сервера не отменяет уставку. Сервисные настройки котла приложение не изменяет.\u003c/p>\n\u003cp class=\"small\">Документы для сверки · \u003ca href=\"https://baxi.ru/upload/iblock/3b4/luna-3-kotly_instruktsiya.pdf#page=25\">BAXI, § 27–28.1 и 33.2\u003c/a> · \u003ca href=\"https://github.com/Laxilef/OTGateway/wiki/REST.RU\">REST OTGateway\u003c/a> · \u003ca href=\"https://nevoton.ru/catalog/avtomatika/upravlenie_kotlom/shlyuz_opentherm_modbus_nevoton_bcg_1_0_4_w/\">NEVOTON BCG-1.0.4-W\u003c/a>.\u003c/p>\n\u003c/section>\u003c/body>\u003c/html>\n"],{type:"text/html;charset=utf-8"});
+document.querySelector("#example").href=URL.createObjectURL(reportFile);
+</script>
+</body>
+</html>

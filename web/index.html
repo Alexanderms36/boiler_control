@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Boiler Control · BAXI LUNA-3</title>
+  <link rel="icon" href="/static/mark.svg">
+  <link rel="stylesheet" href="/static/style.css">
+  <script defer src="/static/app.js"></script>
+</head>
+<body>
+  <header class="wrap bar">
+    <div class="brand">
+      <h1>Boiler Control</h1>
+      <span>BAXI LUNA-3 1.310 Fi</span>
+    </div>
+    <nav aria-label="Разделы">
+      <button data-go="overview" aria-current="page">Обзор</button>
+      <button data-go="journal">Журнал</button>
+      <button data-go="link">Связь</button>
+    </nav>
+    <div class="live">
+      <span id="mode">Загрузка</span>
+      <button data-go="link" title="Диагностика связи"><span id="status" role="status">Подключение</span></button>
+      <time id="stamp" title="Время последнего ответа"></time>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div id="alert" role="alert" hidden></div>
+
+    <div id="overview" class="page">
+      <section class="summary" aria-label="Текущие показания">
+        <div>
+          <h2>Подача</h2>
+          <div class="reading"><span id="temp">—</span> <small>°C</small></div>
+        </div>
+        <div>
+          <h2 id="setpointLabel">Уставка</h2>
+          <div class="adjust">
+            <div class="reading"><output id="value" aria-labelledby="setpointLabel">—</output> <small>°C</small></div>
+            <div class="steps" role="group" aria-label="Изменить уставку" id="steps">
+              <button id="minus" aria-label="Уменьшить уставку" disabled>−</button>
+              <button id="plus" aria-label="Увеличить уставку" disabled>+</button>
+            </div>
+          </div>
+        </div>
+        <div>
+          <h2>Горелка</h2>
+          <div class="reading" id="flame">—</div>
+        </div>
+        <div>
+          <h2>Давление</h2>
+          <div class="reading"><span id="pressure">—</span> <small>бар</small></div>
+        </div>
+      </section>
+      <div id="edit" hidden>
+        <span id="controlNote" role="status"></span>
+        <div class="actions" id="draftActions">
+          <button class="secondary" id="reset">Отменить</button>
+          <button class="primary" id="set" disabled>Применить</button>
+        </div>
+      </div>
+
+      <section class="chart" aria-label="График температуры подачи">
+        <div class="row">
+          <div class="key"><span>Подача</span><span class="dashed">Уставка</span></div>
+          <div class="switch" role="group" aria-label="Период графика">
+            <button data-window="5" aria-pressed="false">5 мин</button>
+            <button data-window="15" aria-pressed="true">15 мин</button>
+            <button data-window="60" aria-pressed="false">1 ч</button>
+          </div>
+        </div>
+        <div id="plot" role="img" aria-label="Температура подачи и уставка за 15 минут">
+          <svg id="trend"></svg>
+          <div id="tip" hidden></div>
+        </div>
+      </section>
+
+      <div class="columns">
+        <section>
+          <div class="row">
+            <h2>Параметры котла</h2>
+            <button class="link" id="more" aria-controls="allmetrics" aria-expanded="false">Все параметры</button>
+          </div>
+          <div id="metrics"></div>
+          <div id="allmetrics" hidden>
+            <div id="extra"></div>
+            <p class="intro">Прочерк означает, что данных нет. Разрешение контура и его фактическая работа показаны отдельно.</p>
+          </div>
+        </section>
+        <section>
+          <div class="row">
+            <h2>Последние события</h2>
+            <button class="link" data-go="journal">Весь журнал</button>
+          </div>
+          <div id="recent"></div>
+        </section>
+      </div>
+    </div>
+
+    <section class="page" hidden id="journal">
+      <div class="row">
+        <h2>Журнал событий</h2>
+        <a class="secondary" href="/report" target="_blank" rel="noopener">Отчёт за сеанс</a>
+      </div>
+      <p class="intro">До 250 последних событий. Время на экране местное, в файлах CSV — UTC.</p>
+      <div class="exports">
+        <span>Скачать CSV</span>
+        <a href="/api/export/events.csv" download>События</a>
+        <a href="/api/export/readings.csv" download>Измерения</a>
+        <a href="/api/export/parameters.csv" download>Таблица проверки</a>
+      </div>
+      <div id="records"></div>
+    </section>
+
+    <div class="page columns" hidden id="link">
+      <section>
+        <div class="row"><h2>Диагностика связи</h2></div>
+        <dl>
+          <div><dt>Источник</dt><dd id="from">—</dd></div>
+          <div><dt>Интерфейс</dt><dd id="transport">—</dd></div>
+          <div><dt>Контроллер</dt><dd id="gateway">—</dd></div>
+          <div><dt>OpenTherm</dt><dd id="ot">—</dd></div>
+          <div><dt>Последний ответ</dt><dd id="packet">—</dd></div>
+          <div><dt>Интервал опроса</dt><dd id="period">—</dd></div>
+          <div><dt>Последнее показание</dt><dd id="reading">—</dd></div>
+        </dl>
+        <p id="details" class="intro"></p>
+      </section>
+      <section>
+        <div class="row"><h2 id="testTitle">Проверка соединения</h2></div>
+        <p id="testHelp" class="intro"></p>
+        <div class="actions">
+          <button class="primary" id="pause" hidden>Прервать обмен</button>
+          <button class="secondary" data-go="overview">К обзору</button>
+        </div>
+      </section>
+    </div>
+
+    <footer id="foot">Локальная панель</footer>
+  </main>
+  <dialog id="confirm" aria-labelledby="confirmation" aria-describedby="change summary">
+    <form method="dialog">
+      <h2 id="confirmation">Изменить уставку?</h2>
+      <div id="change"></div>
+      <p id="summary"></p>
+      <div class="actions">
+        <button value="cancel" class="secondary" autofocus>Отмена</button>
+        <button id="apply" type="button" class="primary">Подтвердить</button>
+      </div>
+    </form>
+  </dialog>
+  <div id="notice" role="status" hidden></div>
+</body>
+</html>

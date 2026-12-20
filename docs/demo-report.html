@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boiler Control · Протокол проверки</title>
+<style>
+* { box-sizing: border-box }
+body {
+  margin: 0;
+  color: #1c2327;
+  background: #f4f5f5;
+  font: 11pt/1.41 "Segoe UI", Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+section, aside { width: 210mm; margin: 20px auto }
+section { padding: 14mm 15mm; min-height: 294mm; background: white }
+aside, .small, .label, header { color: #50585d }
+aside { font-size: 10pt }
+header { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 8px; border-bottom: 1px solid #838b91 }
+header b { color: #1c2327 }
+header span { white-space: nowrap }
+h1, h2 { font-weight: 600; letter-spacing: -.025em }
+h1 { font-size: 21pt; line-height: 1.15; margin: 17px 0 12px }
+h2 { font-size: 13pt; margin: 18px 0 6px }
+p { margin: 8px 0 }
+table { border-collapse: collapse; width: 100%; font-size: 10pt }
+th, td { padding: 6px 6px 6px 0; border-bottom: 1px solid #d7dcde; text-align: left; vertical-align: top }
+th { font-weight: 600 }
+tr > :first-child { width: 27% }
+.params { font-size: 9pt }
+.params td, .params th { padding: 5px 4px 5px 0; line-height: 1.27; overflow-wrap: anywhere }
+.params th { border-color: #838b91 }
+.params td:last-child { width: 26% }
+.label { padding: 10px 0 0; font-size: 10pt }
+.chain { font-weight: 500; padding: 6px 0 }
+.field { margin: 8px 0; padding: 4px 0; font-size: 10pt; border-bottom: 1px solid #aeb4b8; overflow-wrap: anywhere }
+.field:focus { outline: 1px solid #13646c; outline-offset: 3px }
+.entry { font-size: 10pt; padding: 4px 0; border-bottom: 1px solid #d7dcde }
+.entry b { font: 10pt Consolas, monospace; color: #50585d }
+.small { font-size: 9pt; margin-top: 12px }
+a { color: inherit; text-underline-offset: 2px }
+@page { size: A4; margin: 14mm 15mm }
+@media print {
+  body { background: white }
+  section { width: auto; padding: 0; min-height: 0; margin: 0 }
+  section + section { break-before: page }
+  aside { display: none }
+  tr { break-inside: avoid }
+}
+@media screen and (max-width: 820px) {
+  body { font-size: 15px }
+  aside, section { width: 100%; min-height: 0; margin: 0; padding: 18px; overflow: auto }
+  .params { font-size: 11px }
+  .params td { word-break: break-word }
+  h1 { font-size: 22px }
+  header { font-size: 13px }
+  section + section { margin-top: 14px }
+}
+</style>
+</head><body>
+<aside>Заполните подчёркнутые поля перед печатью. Для PDF нажмите Ctrl+P или ⌘P и выберите A4 без колонтитулов. Пометки сохраняются только до перезагрузки страницы.</aside>
+
+<section>
+<header><div><b>Boiler Control</b> &nbsp; BAXI LUNA-3 1.310 Fi</div><span>1 из 3</span></header>
+<div class="label">Демо-режим. Показания симулятора.</div>
+
+
+
+<h1>Проверка управления отоплением</h1>
+<p>Цель испытания — получить температуру подачи и состояние пламени, изменить одно задание по воде, проверить подтверждение контроллера и восстановление связи после перерыва.</p>
+<h2>Конфигурация сеанса</h2>
+<table>
+<tr><th>Источник</th><td>Симулятор Python</td></tr>
+<tr><th>Время UTC</th><td>2026-12-15T11:42:29+00:00 → 2026-12-15T11:42:33+00:00</td></tr>
+<tr><th>Профиль</th><td>demo, опрос каждые 1 с</td></tr>
+
+<tr><th>Цель</th><td>35–65 °C в модели</td></tr>
+</table>
+<h2>Схема обмена</h2>
+<div class="chain">Браузер → FastAPI → в памяти → модель котла</div>
+<p>Сервер опрашивает адаптер в фоне, сверяет статус и допустимость данных. При обрыве связи он блокирует команды. Автоматически повторяются только запросы чтения. График и таблица используют показания текущего сеанса.</p>
+<h2>Что проверить перед пуском</h2>
+<p>По шильдику котла код CSE455313660. Мастер сверяет установленную плату, разъём OpenTherm, TA и F10, а также существующую автоматику и ГВС. Коммутацию выполняют при снятом питании. Подавать внешнее напряжение на OT нельзя. На линии допустим один ведущий.</p>
+<p>Мастер согласует рабочие границы подачи, исходный режим и план возврата. Связь между программой и контроллером не гарантирует наличия обмена с котлом.</p>
+<h2>Участники и оборудование</h2>
+<div class="field" contenteditable="true">Исполнитель, группа, преподаватель</div>
+<div class="field" contenteditable="true">Плата, адаптер, прошивка, точка OT</div>
+</section>
+<section>
+<header><div><b>Boiler Control</b> &nbsp; BAXI LUNA-3 1.310 Fi</div><span>2 из 3</span></header>
+<div class="label">Демо-режим. Показания симулятора.</div>
+
+
+
+<h1>Параметры сеанса</h1>
+<p>В последнем столбце приведено последнее полученное значение каждого параметра за сеанс. Строки с прочерком не подтверждают поддержку параметра.</p>
+<table class="params"><thead><tr><th>Адрес</th><th>Назначение</th><th>Доступ</th><th>Ед.</th><th>Результат</th></tr></thead>
+<tbody><tr><td>Модель</td><td>Подача</td><td>R</td><td>°C</td><td>Демо · 45.8</td></tr><tr><td>Модель</td><td>Уставка отопления</td><td>R/W</td><td>°C</td><td>Демо · 44 · запись сверена</td></tr><tr><td>Модель</td><td>Пламя</td><td>R</td><td>да/нет</td><td>Демо · Нет</td></tr><tr><td>Модель</td><td>Контур отопления активен</td><td>R</td><td>да/нет</td><td>Демо · Нет</td></tr><tr><td>Модель</td><td>Контур ГВС активен</td><td>R</td><td>да/нет</td><td>Демо · Нет</td></tr><tr><td>Модель</td><td>Разрешение отопления</td><td>R</td><td>да/нет</td><td>Демо · Да</td></tr><tr><td>Модель</td><td>Разрешение ГВС</td><td>R</td><td>да/нет</td><td>Демо · Нет</td></tr><tr><td>Модель</td><td>Режим</td><td>R</td><td>текст</td><td>Демо · Ожидание</td></tr><tr><td>Модель</td><td>Обратка</td><td>R</td><td>°C</td><td>Демо · 39.8</td></tr><tr><td>Модель</td><td>Температура ГВС</td><td>R</td><td>°C</td><td>Нет данных</td></tr><tr><td>Модель</td><td>Модуляция</td><td>R</td><td>%</td><td>Демо · 0</td></tr><tr><td>Модель</td><td>Давление</td><td>R</td><td>бар</td><td>Демо · 1.4</td></tr><tr><td>Модель</td><td>На улице</td><td>R</td><td>°C</td><td>Нет данных</td></tr><tr><td>Модель</td><td>Мощность</td><td>R</td><td>кВт</td><td>Нет данных</td></tr><tr><td>Модель</td><td>Дымовые газы</td><td>R</td><td>°C</td><td>Нет данных</td></tr><tr><td>Модель</td><td>Расход ГВС</td><td>R</td><td>л/мин</td><td>Нет данных</td></tr><tr><td>Модель</td><td>Бойлер</td><td>R</td><td>°C</td><td>Нет данных</td></tr><tr><td>Модель</td><td>Расчётное задание</td><td>R</td><td>°C</td><td>Нет данных</td></tr><tr><td>Модель</td><td>Ошибка котла</td><td>R</td><td>да/нет</td><td>Демо · Нет</td></tr><tr><td>Модель</td><td>Код ошибки</td><td>R</td><td>код</td><td>Демо · 0</td></tr><tr><td>Модель</td><td>Диагностика</td><td>R</td><td>да/нет</td><td>Демо · Нет</td></tr><tr><td>Модель</td><td>Код / маска диагностики</td><td>R</td><td>код</td><td>Демо · 0</td></tr><tr><td>Модель</td><td>Ошибочные пакеты OT</td><td>R</td><td>шт.</td><td>Нет данных</td></tr></tbody></table>
+<p class="small">R — чтение. R/W — предусмотрена запись цели при выполнении условий. I — входной регистр, H — регистр хранения, число после точки задаёт бит. Для OTGateway номер sensor означает REST ID. ¹ Режим определён по активным контурам. Ноль в дополнительном регистре сам по себе не подтверждает наличие датчика.</p>
+<p class="small">Сведения о фактически поддержанных параметрах уточняют на стенде. Полученные значения отдельных опциональных датчиков могут быть последними известными контроллеру.</p></section>
+<section>
+<header><div><b>Boiler Control</b> &nbsp; BAXI LUNA-3 1.310 Fi</div><span>3 из 3</span></header>
+<div class="label">Демо-режим. Показания симулятора.</div>
+
+
+
+<h1>Результаты и ограничения</h1>
+<table>
+<tr><th>Проверка</th><th>Наблюдения приложения за сеанс</th></tr>
+<tr><td>Связь и чтение</td><td>Успешных чтений — 5. Зафиксировано переходов в ошибку — 1.</td></tr>
+<tr><td>Уставка</td><td>Подтверждённых изменений на стороне модели — 1.</td></tr>
+<tr><td>Состояния</td><td>Зарегистрировано смен признака пламени — 1.</td></tr>
+<tr><td>Восстановление</td><td>Успешных возвратов после потери данных — 1.</td></tr>
+</table>
+<h2>Последние события, UTC</h2>
+<div class="entry"><b>11:42:31</b> &nbsp; Контроллер сообщает цель 44 °C</div><div class="entry"><b>11:42:31</b> &nbsp; Контроллер подтвердил изменение с 50 до 44 °C</div><div class="entry"><b>11:42:32</b> &nbsp; Пламя погасло</div><div class="entry"><b>11:42:32</b> &nbsp; Демообмен приостановлен. Восстановите его в разделе «Связь».</div><div class="entry"><b>11:42:33</b> &nbsp; Связь восстановлена</div>
+<h2>Наблюдения на котле</h2>
+<p>Заполните при испытании с ответственным специалистом. Сверьте фактическую температуру, состояние горелки и ГВС на панели. При расхождении прекратите передачу команд.</p>
+<div class="field" contenteditable="true">Сверка показаний и пламени</div>
+<div class="field" contenteditable="true">Исходная цель, пробное значение, время и реакция</div>
+<div class="field" contenteditable="true">Потеря Wi-Fi / RS-485, потеря OT и восстановление</div>
+<div class="field" contenteditable="true">Возврат к штатному управлению и заключение мастера</div>
+<h2>Границы проверки</h2>
+<p>Повторное чтение цели подтверждает настройку контроллера. Изменение на котле требует отдельной сверки. Остановка сервера не отменяет уставку. Сервисные настройки котла приложение не изменяет.</p>
+<p class="small">Документы для сверки · <a href="https://baxi.ru/upload/iblock/3b4/luna-3-kotly_instruktsiya.pdf#page=25">BAXI, § 27–28.1 и 33.2</a> · <a href="https://github.com/Laxilef/OTGateway/wiki/REST.RU">REST OTGateway</a> · <a href="https://nevoton.ru/catalog/avtomatika/upravlenie_kotlom/shlyuz_opentherm_modbus_nevoton_bcg_1_0_4_w/">NEVOTON BCG-1.0.4-W</a>.</p>
+</section></body></html>
